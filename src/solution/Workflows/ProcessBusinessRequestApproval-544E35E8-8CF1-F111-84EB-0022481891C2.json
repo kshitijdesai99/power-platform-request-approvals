@@ -1,0 +1,468 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "new_sharedsharepointonline_6beee"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_approvals": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "new_sharedapprovals_f826e"
+        },
+        "api": {
+          "name": "shared_approvals"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "new_sharedoffice365_e77ae"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "When_an_item_is_created": {
+          "recurrence": {
+            "frequency": "Minute",
+            "interval": 1
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "https://uao365-my.sharepoint.com/personal/a1936769_adelaide_edu_au",
+              "table": "b83f598f-24dd-4572-b4e3-59fec926c163"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "GetOnNewItems",
+              "connectionName": "shared_sharepointonline"
+            }
+          }
+        }
+      },
+      "actions": {
+        "Init_Approver_Email": {
+          "runAfter": {},
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varApproverEmail",
+                "type": "string",
+                "value": "a1936769@adelaide.edu.au"
+              }
+            ]
+          }
+        },
+        "Validate_request_and_approver": {
+          "actions": {},
+          "runAfter": {
+            "Init_Approver_Email": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Update_item": {
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "parameters": {
+                    "dataset": "https://uao365-my.sharepoint.com/personal/a1936769_adelaide_edu_au",
+                    "table": "b83f598f-24dd-4572-b4e3-59fec926c163",
+                    "id": "@triggerOutputs()?['body/ID']",
+                    "item/Title": "@triggerOutputs()?['body/Title']",
+                    "item/RequestID": "@triggerOutputs()?['body/RequestID']",
+                    "item/Description": "@triggerOutputs()?['body/Description']",
+                    "item/RequesterEmail": "@triggerOutputs()?['body/RequesterEmail']",
+                    "item/Category/Value": "@triggerOutputs()?['body/Category/Value']",
+                    "item/LastError": "Validation or approver configuration error: missing required fields or invalid AssignedApprover.",
+                    "item/Status/Value": "Error"
+                  },
+                  "host": {
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                    "operationId": "PatchItem",
+                    "connectionName": "shared_sharepointonline"
+                  }
+                }
+              },
+              "Terminate": {
+                "runAfter": {
+                  "Update_item": [
+                    "Succeeded"
+                  ]
+                },
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Succeeded"
+                }
+              }
+            }
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@empty(trim(coalesce(triggerOutputs()?['body/Title'], '')))",
+                  "@false"
+                ]
+              },
+              {
+                "equals": [
+                  "@empty(trim(coalesce(triggerOutputs()?['body/RequestID'], '')))",
+                  "@false"
+                ]
+              },
+              {
+                "equals": [
+                  "@empty(trim(coalesce(triggerOutputs()?['body/Description'], '')))",
+                  "@false"
+                ]
+              },
+              {
+                "equals": [
+                  "@empty(trim(coalesce(triggerOutputs()?['body/RequesterEmail'], '')))",
+                  "@false"
+                ]
+              },
+              {
+                "contains": [
+                  "@variables('varApproverEmail')",
+                  "@"
+                ]
+              }
+            ]
+          },
+          "type": "If"
+        },
+        "Get_items": {
+          "runAfter": {
+            "Validate_request_and_approver": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "https://uao365-my.sharepoint.com/personal/a1936769_adelaide_edu_au",
+              "table": "b83f598f-24dd-4572-b4e3-59fec926c163",
+              "$filter": "RequestID eq '@{triggerOutputs()?['body/RequestID']}'",
+              "$orderby": "ID asc"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "GetItems",
+              "connectionName": "shared_sharepointonline"
+            }
+          }
+        },
+        "Check_duplicate_or_already_processed": {
+          "actions": {
+            "Update_item_1": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "dataset": "https://uao365-my.sharepoint.com/personal/a1936769_adelaide_edu_au",
+                  "table": "b83f598f-24dd-4572-b4e3-59fec926c163",
+                  "id": "@triggerOutputs()?['body/ID']",
+                  "item/Title": "@triggerOutputs()?['body/Title']",
+                  "item/RequestID": "@triggerOutputs()?['body/RequestID']",
+                  "item/Description": "@triggerOutputs()?['body/Description']",
+                  "item/RequesterEmail": "@triggerOutputs()?['body/RequesterEmail']",
+                  "item/Category/Value": "@triggerOutputs()?['body/Category/Value']",
+                  "item/LastError": "Duplicate RequestID or already-processed status detected; skipped approval.",
+                  "item/Status/Value": "@triggerOutputs()?['body/Status/Value']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "operationId": "PatchItem",
+                  "connectionName": "shared_sharepointonline"
+                }
+              }
+            },
+            "Terminate_1": {
+              "runAfter": {
+                "Update_item_1": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Succeeded"
+              }
+            }
+          },
+          "runAfter": {
+            "Get_items": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {}
+          },
+          "expression": {
+            "or": [
+              {
+                "not": {
+                  "equals": [
+                    "@triggerOutputs()?['body/Status/Value']",
+                    "Submitted"
+                  ]
+                }
+              },
+              {
+                "equals": [
+                  "@equals(first(outputs('Get_items')?['body/value'])?['ID'], triggerOutputs()?['body/ID'])",
+                  "@false"
+                ]
+              }
+            ]
+          },
+          "type": "If"
+        },
+        "Create_an_approval": {
+          "runAfter": {
+            "Check_duplicate_or_already_processed": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "approvalType": "Basic",
+              "ApprovalCreationInput/title": "Business Request: @{triggerOutputs()?['body/RequestID']} - @{triggerOutputs()?['body/Title']}",
+              "ApprovalCreationInput/assignedTo": "@variables('varApproverEmail')",
+              "ApprovalCreationInput/details": "Request ID: @{triggerOutputs()?['body/RequestID']} | Category: @{triggerOutputs()?['body/Category/Value']} | Requester: @{triggerOutputs()?['body/RequesterEmail']} | Description: @{triggerOutputs()?['body/Description']}",
+              "ApprovalCreationInput/enableNotifications": true,
+              "ApprovalCreationInput/enableReassignment": true
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals",
+              "operationId": "CreateAnApproval",
+              "connectionName": "shared_approvals"
+            }
+          }
+        },
+        "Mark_Pending_Approval": {
+          "runAfter": {
+            "Create_an_approval": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "https://uao365-my.sharepoint.com/personal/a1936769_adelaide_edu_au",
+              "table": "b83f598f-24dd-4572-b4e3-59fec926c163",
+              "id": "@triggerOutputs()?['body/ID']",
+              "item/Title": "@triggerOutputs()?['body/Title']",
+              "item/RequestID": "@triggerOutputs()?['body/RequestID']",
+              "item/Description": "@triggerOutputs()?['body/Description']",
+              "item/RequesterEmail": "@triggerOutputs()?['body/RequesterEmail']",
+              "item/Category/Value": "@triggerOutputs()?['body/Category/Value']",
+              "item/AssignedApprover": "@variables('varApproverEmail')",
+              "item/ApprovalReference": "@outputs('Create_an_approval')?['body/name']",
+              "item/Status/Value": "Pending Approval"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "PatchItem",
+              "connectionName": "shared_sharepointonline"
+            }
+          }
+        },
+        "Wait_for_an_approval": {
+          "runAfter": {
+            "Mark_Pending_Approval": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "approvalName": "@outputs('Create_an_approval')?['body/name']"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals",
+              "operationId": "WaitForAnApproval",
+              "connectionName": "shared_approvals"
+            }
+          }
+        },
+        "Mark_Approval_Creation_Error": {
+          "runAfter": {
+            "Create_an_approval": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "https://uao365-my.sharepoint.com/personal/a1936769_adelaide_edu_au",
+              "table": "b83f598f-24dd-4572-b4e3-59fec926c163",
+              "id": "@triggerOutputs()?['body/ID']",
+              "item/Title": "@triggerOutputs()?['body/Title']",
+              "item/RequestID": "@triggerOutputs()?['body/RequestID']",
+              "item/Description": "@triggerOutputs()?['body/Description']",
+              "item/RequesterEmail": "@triggerOutputs()?['body/RequesterEmail']",
+              "item/Category/Value": "@triggerOutputs()?['body/Category/Value']",
+              "item/AssignedApprover": "@variables('varApproverEmail')",
+              "item/LastError": "Approval creation failed. Verify AssignedApprover before retrying.",
+              "item/Status/Value": "Pending Approval"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "PatchItem",
+              "connectionName": "shared_sharepointonline"
+            }
+          }
+        },
+        "Terminate_2": {
+          "runAfter": {
+            "Mark_Approval_Creation_Error": [
+              "Succeeded"
+            ]
+          },
+          "type": "Terminate",
+          "inputs": {
+            "runStatus": "Failed",
+            "runError": {
+              "message": "Approval creation failed"
+            }
+          }
+        },
+        "Record_Final_Decision": {
+          "runAfter": {
+            "Wait_for_an_approval": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "https://uao365-my.sharepoint.com/personal/a1936769_adelaide_edu_au",
+              "table": "b83f598f-24dd-4572-b4e3-59fec926c163",
+              "id": "@triggerOutputs()?['body/ID']",
+              "item/Title": "@triggerOutputs()?['body/Title']",
+              "item/RequestID": "@triggerOutputs()?['body/RequestID']",
+              "item/Description": "@triggerOutputs()?['body/Description']",
+              "item/RequesterEmail": "@triggerOutputs()?['body/RequesterEmail']",
+              "item/Category/Value": "@triggerOutputs()?['body/Category/Value']",
+              "item/DecisionComments": "@coalesce(first(outputs('Wait_for_an_approval')?['body/responses'])?['comments'], '')",
+              "item/DecisionAt": "@utcNow()",
+              "item/Status/Value": "@if(equals(outputs('Wait_for_an_approval')?['body/outcome'], 'Approve'), 'Approved', 'Rejected')"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "PatchItem",
+              "connectionName": "shared_sharepointonline"
+            }
+          }
+        },
+        "Send_an_email_(V2)": {
+          "runAfter": {
+            "Record_Final_Decision": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "emailMessage/To": "@triggerOutputs()?['body/RequesterEmail']",
+              "emailMessage/Subject": "Request @{triggerOutputs()?['body/RequestID']} - @{if(equals(outputs('Wait_for_an_approval')?['body/outcome'], 'Approve'), 'Approved', 'Rejected')}",
+              "emailMessage/Body": "<p class=\"editor-paragraph\">Your request \"@{triggerOutputs()?['body/Title']}\" (@{triggerOutputs()?['body/RequestID']}) was @{if(equals(outputs('Wait_for_an_approval')?['body/outcome'], 'Approve'), 'Approved', 'Rejected')} by @{variables('varApproverEmail')}. Comments: @{coalesce(first(outputs('Wait_for_an_approval')?['body/responses'])?['comments'], 'None')}</p>",
+              "emailMessage/Importance": "Normal"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+              "operationId": "SendEmailV2",
+              "connectionName": "shared_office365"
+            }
+          }
+        },
+        "Mark_Notification_Sent": {
+          "runAfter": {
+            "Send_an_email_(V2)": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "https://uao365-my.sharepoint.com/personal/a1936769_adelaide_edu_au",
+              "table": "b83f598f-24dd-4572-b4e3-59fec926c163",
+              "id": "@triggerOutputs()?['body/ID']",
+              "item/Title": "@triggerOutputs()?['body/Title']",
+              "item/RequestID": "@triggerOutputs()?['body/RequestID']",
+              "item/Description": "@triggerOutputs()?['body/Description']",
+              "item/RequesterEmail": "@triggerOutputs()?['body/RequesterEmail']",
+              "item/Category/Value": "@triggerOutputs()?['body/Category/Value']",
+              "item/Status/Value": "@if(equals(outputs('Wait_for_an_approval')?['body/outcome'], 'Approve'), 'Approved', 'Rejected')",
+              "item/NotificationStatus/Value": "Sent"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "PatchItem",
+              "connectionName": "shared_sharepointonline"
+            }
+          }
+        },
+        "Mark_Notification_Failed": {
+          "runAfter": {
+            "Send_an_email_(V2)": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "https://uao365-my.sharepoint.com/personal/a1936769_adelaide_edu_au",
+              "table": "b83f598f-24dd-4572-b4e3-59fec926c163",
+              "id": "@triggerOutputs()?['body/ID']",
+              "item/Title": "@triggerOutputs()?['body/Title']",
+              "item/RequestID": "@triggerOutputs()?['body/RequestID']",
+              "item/Description": "@triggerOutputs()?['body/Description']",
+              "item/RequesterEmail": "@triggerOutputs()?['body/RequesterEmail']",
+              "item/Category/Value": "@triggerOutputs()?['body/Category/Value']",
+              "item/LastError": "Notification delivery failed; final approval decision retained.",
+              "item/Status/Value": "@if(equals(outputs('Wait_for_an_approval')?['body/outcome'], 'Approve'), 'Approved', 'Rejected')",
+              "item/NotificationStatus/Value": "Failed"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "operationId": "PatchItem",
+              "connectionName": "shared_sharepointonline"
+            }
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

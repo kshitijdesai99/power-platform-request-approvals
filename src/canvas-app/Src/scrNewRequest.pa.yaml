@@ -1,0 +1,138 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+Screens:
+  scrNewRequest:
+    Properties:
+      OnVisible: =If(IsBlank(varRequestId), Set(varRequestId, "REQ-" & Text(Now(), "yyyymmdd-hhmmss") & "-" & Left(Text(GUID()), 6)))
+    Children:
+      - lblHeader1:
+          Control: Label@2.5.1
+          Properties:
+            FontWeight: =FontWeight.Bold
+            Height: =45
+            Size: =20
+            Text: ="Business Request Portal — New Request"
+            Width: =750
+            X: =40
+            Y: =20
+      - btnGoMyRequests:
+          Control: Classic/Button@2.2.0
+          Properties:
+            OnSelect: =Refresh('Business Requests'); Navigate(scrMyRequests, ScreenTransition.Fade)
+            Text: ="My Requests"
+            Width: =180
+            X: =1146
+            Y: =20
+      - lblRequester:
+          Control: Label@2.5.1
+          Properties:
+            Text: |-
+              ="Requester: " & User().FullName & " (" & User().Email & ")"
+            Width: =700
+            X: =40
+            Y: =80
+      - lblRequestId:
+          Control: Label@2.5.1
+          Properties:
+            Text: |-
+              ="Submission ID: " & varRequestId
+            Width: =700
+            X: =40
+            Y: =120
+      - lblTitlePrompt:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="Title *"
+            Width: =700
+            X: =40
+            Y: =165
+      - txtTitle:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            Default: =""
+            HintText: ="Enter a short request title"
+            Width: =700
+            X: =40
+            Y: =200
+      - lblCategoryPrompt:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="Category *"
+            Width: =700
+            X: =40
+            Y: =255
+      - ddCategory:
+          Control: Classic/DropDown@2.3.1
+          Properties:
+            Default: =""
+            Items: =["", "IT Support", "Access Request", "General"]
+            Items.Value: =Value
+            Width: =700
+            X: =40
+            Y: =290
+      - lblDescPrompt:
+          Control: Label@2.5.1
+          Properties:
+            Text: ="Description *"
+            Width: =700
+            X: =40
+            Y: =345
+      - txtDescription:
+          Control: Classic/TextInput@2.3.2
+          Properties:
+            Default: =""
+            Height: =130
+            HintText: ="Describe your request (avoid sensitive data)"
+            Mode: =TextMode.MultiLine
+            Width: =700
+            X: =40
+            Y: =380
+      - lblFeedback:
+          Control: Label@2.5.1
+          Properties:
+            Color: =Switch(varFeedbackType, "error", Color.DarkRed, "success", Color.DarkGreen, Color.Navy)
+            Height: =50
+            Text: =varFeedbackMsg
+            Visible: =!IsBlank(varFeedbackMsg)
+            Width: =700
+            X: =40
+            Y: =525
+      - btnSubmit:
+          Control: Classic/Button@2.2.0
+          Properties:
+            DisplayMode: =If(varIsSubmitting, DisplayMode.Disabled, DisplayMode.Edit)
+            Height: =45
+            OnSelect: |-
+              =If(varIsSubmitting, false,
+                Set(varIsSubmitting, true); Set(varFeedbackMsg, ""); Set(varFeedbackType, "");
+                If(IsBlank(Trim(txtTitle.Text)) || IsBlank(ddCategory.Selected.Value) || IsBlank(Trim(txtDescription.Text)),
+                  Set(varFeedbackType, "error"); Set(varFeedbackMsg, "Please complete Title, Category, and Description before submitting."); Set(varIsSubmitting, false),
+                  With({existingRec: LookUp('Business Requests', RequestID = varRequestId)},
+                    If(!IsBlank(existingRec),
+                      Set(varFeedbackType, "info"); Set(varFeedbackMsg, "Request " & varRequestId & " was already submitted. No duplicate was created."); Set(varIsSubmitting, false),
+                      Set(varSavedRecord, Patch('Business Requests', Defaults('Business Requests'), {
+                        Title: Trim(txtTitle.Text), RequestID: varRequestId, Category: {Value: ddCategory.Selected.Value},
+                        Description: Trim(txtDescription.Text), RequesterEmail: User().Email, RequesterName: User().FullName,
+                        SubmittedAt: Now(), Status: {Value: "Submitted"}, NotificationStatus: {Value: "Not Sent"}
+                      }));
+                      If(!IsEmpty(Errors('Business Requests')) || IsBlank(varSavedRecord.ID),
+                        Set(varFeedbackType, "error"); Set(varFeedbackMsg, "Submission failed. Your details and Submission ID (" & varRequestId & ") are preserved so you can retry."); Set(varIsSubmitting, false),
+                        Set(varFeedbackType, "success"); Set(varFeedbackMsg, "Request " & varRequestId & " submitted successfully.");
+                        Reset(txtTitle); Reset(ddCategory); Reset(txtDescription);
+                        Set(varRequestId, "REQ-" & Text(Now(), "yyyymmdd-hhmmss") & "-" & Left(Text(GUID()), 6));
+                        Refresh('Business Requests'); Set(varIsSubmitting, false)
+                      )
+                    )
+                  )
+                )
+              )
+            Text: =If(varIsSubmitting, "Submitting...", "Submit Request")
+            Width: =220
+            X: =40
+            Y: =590

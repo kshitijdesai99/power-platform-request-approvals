@@ -1,0 +1,11 @@
+<environmentvariabledefinition schemaname="new_AssignedApproverEmail">
+  <defaultvalue>a1936769@adelaide.edu.au</defaultvalue>
+  <displayname default="Assigned Approver Email">
+    <label description="Assigned Approver Email" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

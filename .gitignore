@@ -1,0 +1,23 @@
+# Local OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Local credentials, tokens, and session exports
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.secret
+*credentials*
+*token*
+*cookies*
+
+# Temporary / build artifacts
+*.tmp
+*.log
+tmp/
