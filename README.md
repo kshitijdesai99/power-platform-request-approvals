@@ -17,6 +17,14 @@ A minimal, deterministic business request intake and approval workflow built nat
 
 In the target M365 environment (`Default` environment), custom Dataverse table creation was restricted by environment privileges and the Dataverse connector required a Premium licence. SharePoint Lists (Microsoft Lists) is included as a **Standard** connector alongside **Approvals** and **Office 365 Outlook**, and supports native **Item-level Permissions** (`Read items that were created by the user` / `Create and edit items that were created by the user`).
 
+## Workflow & App Preview
+
+### Power Automate Cloud Flow (`Process Business Request Approval`)
+![Power Automate Cloud Flow — Process Business Request Approval](docs/screenshots/03-power-automate-flow.png)
+
+### Power Apps Canvas App (`Business Request Portal` — Live Approved Record)
+![Power Apps Canvas App — My Requests](docs/screenshots/05-app-my-requests-approved.png)
+
 ## Repository Layout
 
 ```text
