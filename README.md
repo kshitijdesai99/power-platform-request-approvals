@@ -1,8 +1,8 @@
 # Power Platform Business Request Approvals (MVP)
 
-A minimal, deterministic business request intake and approval workflow built natively on **Microsoft Power Apps**, **Power Automate**, and **SharePoint Lists** (Microsoft Lists).
+I built a Power Apps portal where employees can submit requests and track decisions. Power Automate routes each request to an approver and saves the decision in SharePoint, even if the notification email fails.
 
-> **Project status:** Functional demo verified end-to-end across all core single-user approval, rejection, validation, duplicate-guard, invalid-approver, and notification-failure paths; multi-user access-control tests remain **Blocked** pending a second tenant identity (see [docs/test-results.md](docs/test-results.md)). Personal demonstration project — independent of any employer or production tenant.
+I tested six scenarios with one account, including duplicate requests and failed notifications. The two access control tests still need a second account. [See the test results](docs/test-results.md).
 
 ## What Was Built
 
